@@ -997,6 +997,9 @@ input {
   text-transform: uppercase;
   color: #fff;
   text-shadow: 0 0 24px var(--accent), 0 0 60px var(--accent);
+  /* On a phone the line wraps; keep both halves centred, and off the screen's edges. */
+  text-align: center;
+  padding: 0 16px;
   pointer-events: none;
   animation: flip-flash 1.1s ease forwards;
 }
