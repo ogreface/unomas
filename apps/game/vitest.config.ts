@@ -41,6 +41,9 @@ export default defineConfig({
         },
       },
       {
+        // The same JSX runtime the app is built with (`tsconfig.client.json`), so a test can render
+        // a component to markup without a DOM.
+        esbuild: { jsx: 'automatic' },
         test: {
           name: 'client',
           environment: 'node',

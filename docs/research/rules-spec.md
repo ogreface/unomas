@@ -87,7 +87,9 @@ record — hence the transcription above.
 1. **It is an information channel.** Setup step 3: *"Hold the cards with the Light Side facing you
    and the Dark Side facing your opponents."* While playing the Light side, **your opponents can
    see the Dark faces of every card in your hand, and you cannot.** This is a deliberate,
-   inverted-information mechanic that almost no digital implementation models.
+   inverted-information mechanic that almost no digital implementation models. (The "and you
+   cannot" half was an over-reading — you can turn over a card you are holding — and the game no
+   longer enforces it: see ruling #16 in [`decisions.md`](../decisions.md).)
 2. **It determines hands after a Flip.** Re-rolling the pairing on each Flip would break the game
    and destroy the channel above.
 3. **It affects scoring.** Held cards are scored at their **currently face-up** values.

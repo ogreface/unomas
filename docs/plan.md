@@ -109,15 +109,16 @@ face of each card is live.
 
 Both are real mechanics in the physical game, and both are **on by default** (your call):
 
-- **Hands:** you hold cards light-side-toward-you, so **opponents see your dark faces and you
-  don't.** In `view.ts`: for player P, P sees the **active** side of their own hand and the
-  **inactive** side of every opponent's hand. That single asymmetry *is* the mechanic.
+- **Hands:** you hold cards light-side-toward-you, so **opponents see your dark faces and not your
+  light ones.** In `view.ts`: for player P, P sees the **inactive** side of every hand — their own
+  included, since they can turn their own cards over — and the **active** side of their own hand
+  only. That single asymmetry *is* the mechanic. (Originally P's own backs were hidden too; see
+  ruling #16 in `decisions.md`.)
 - **Draw pile:** setup places it light-side-*down*, so **the top card's dark face is visible to
   everyone.** While playing light, the whole table can see the dark face of the next card to be
   drawn.
 
-Redaction therefore hides: your own cards' inactive faces, opponents' active faces, and the draw
-pile below the top card.
+Redaction therefore hides: opponents' active faces, and the draw pile below the top card.
 
 ### RNG
 

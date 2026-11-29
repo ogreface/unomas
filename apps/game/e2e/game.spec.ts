@@ -71,11 +71,17 @@ test('two players finish a real round together', async ({ browser }) => {
   await a.getByRole('button', { name: /Start game/ }).click()
   await expect(a.locator('.board')).toBeVisible()
   await expect(b.locator('.board')).toBeVisible()
-  expect(await a.locator('.hand .card').count()).toBeGreaterThanOrEqual(7)
+  expect(await a.locator('.hand__slot .card').count()).toBeGreaterThanOrEqual(7)
 
   // The inverted-information channel is visible on screen: each player sees the *other's* cards but
   // renders none of their own in the seat strip.
   expect(await a.locator('.seat .mini-card').count()).toBeGreaterThanOrEqual(7)
+  // Their own backs are above their own hand instead — one behind every card in it.
+  expect(await a.locator('.hand__back .card').count()).toBe(await a.locator('.hand__slot').count())
+
+  // The table is waiting on exactly one of them, and that one's hand is the one wearing the frame.
+  const framed = async (page: Page) => page.locator('.hand__fan--turn').count()
+  await expect.poll(async () => (await framed(a)) + (await framed(b))).toBe(1)
 
   // Auto-play first-legal-card until a round completes on either screen.
   let sawEnd = false

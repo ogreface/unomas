@@ -43,8 +43,8 @@ A bot is an ordinary seat. The rules engine does not know bots exist — to the 
 action, `reduce`, persist, broadcast.
 
 The part worth knowing is that **`decideBot` takes a `PlayerView`, not `GameState`**: the bot is
-handed exactly the redacted view a human at that seat would receive — its own active faces, its
-opponents' dark faces, the draw pile's peek, and the legal plays the pack computed. It has no handle
+handed exactly the redacted view a human at that seat would receive — both faces of its own cards,
+the backs of its opponents', the draw pile's peek, and the legal plays the pack computed. It has no handle
 on the hidden state, so it cannot cheat, and that is structural rather than a promise. (It also means
 the same function could run in the browser for offline practice, since a `PlayerView` is precisely
 what the client already holds.)

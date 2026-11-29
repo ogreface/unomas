@@ -6,13 +6,14 @@
  * Setup step 3: *"Hold the cards with the Light Side facing you and the Dark Side facing your
  * opponents."* So while the game is on the light side:
  *
- * - **you see the light faces of your own hand, and not the dark ones**;
- * - **your opponents see the dark faces of your hand, and not the light ones**.
+ * - **your opponents see the dark faces of your hand, and not the light ones**;
+ * - **you see both** — the light faces you are playing from, and the dark ones on the back of the
+ *   cards in your own hands, which you are free to turn over (ruling #16).
  *
- * That single asymmetry *is* the mechanic, and it is why this file exists. Generalized: you see
- * the **active** face of your own cards and the **inactive** face of everyone else's. The draw
- * pile is dealt light-side-*down*, so its top card shows its inactive face to the whole table —
- * the same rule, applied to a pile.
+ * That single asymmetry *is* the mechanic, and it is why this file exists. Generalized: everyone
+ * sees the **inactive** face of every card in every hand, and the **active** face of their own
+ * cards only. The draw pile is dealt light-side-*down*, so its top card shows its inactive face to
+ * the whole table — the same rule, applied to a pile.
  *
  * ## Why the view sends faces, not cards
  *
@@ -21,7 +22,8 @@
  * mechanic above would be worth exactly nothing. So a `PlayerView` carries **only the faces the
  * player is entitled to see**, and every card is referenced by a per-round opaque alias rather
  * than its deck id. A scraped client bundle learns nothing; a scraped `deck.ts` learns nothing,
- * because the alias is reshuffled from the seeded RNG every round.
+ * because the alias is reshuffled from the seeded RNG every round. (Your own cards do arrive as
+ * pairs — that is the part of the bijection you are holding in your hands.)
  *
  * (What we do *not* defend against: a player who memorizes all 112 pairings by watching cards get
  * revealed over many rounds. Neither does the physical game.)
@@ -65,8 +67,9 @@ export interface PlayerSummaryView {
    */
   dropped: DropReason | null
   /**
-   * What you can see of this player's hand — the **inactive** face of each card, in hand order.
-   * Empty for yourself: you are not allowed to see your own backs.
+   * The back of this player's hand — the **inactive** face of each card, in hand order. It is what
+   * the whole table sees of it. For yourself it lines up one for one with `hand`, under the same
+   * keys: the other side of each card you are holding.
    */
   visible: CardView[]
 }
@@ -211,9 +214,9 @@ export function viewFor(state: GameState, you: PlayerId): PlayerView {
       // `?? null`: a snapshot from before players could leave has no such field.
       dropped: p.dropped ?? null,
       // ── the channel ──────────────────────────────────────────────────────────────────────
-      // Everyone else's cards are seen from behind: their INACTIVE face. Your own are not seen
-      // from behind at all — you are holding them.
-      visible: p.id === you ? [] : p.hand.map(id => cardView(state, cards, id, inactive)),
+      // Every hand is seen from behind: its INACTIVE face. That includes your own — you can turn
+      // over a card you are holding. What stays hidden is the front of everybody else's.
+      visible: p.hand.map(id => cardView(state, cards, id, inactive)),
     })),
 
     hand: me.hand.map(id => cardView(state, cards, id, state.side)),

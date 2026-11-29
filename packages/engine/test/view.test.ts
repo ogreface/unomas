@@ -3,9 +3,10 @@
  *
  * *"Hold the cards with the Light Side facing you and the Dark Side facing your opponents."*
  *
- * You see the **active** face of your own hand. Your opponents see its **inactive** face. That
- * asymmetry is a real, deliberate mechanic — and it is worth nothing at all if the client can
- * derive one face from the other. These tests are the guard on that.
+ * You see both faces of your own hand — you are holding it. Your opponents see only its **inactive**
+ * face, and you see only theirs. That asymmetry is a real, deliberate mechanic — and it is worth
+ * nothing at all if the client can derive an opponent's hidden face from the one it is shown. These
+ * tests are the guard on that.
  */
 
 import { describe, expect, it } from 'vitest'
@@ -29,7 +30,7 @@ function rigged(top: CardId, hands: Record<PlayerId, CardId[]>, side: 'light' | 
 }
 
 describe('the information channel', () => {
-  it('you see your own ACTIVE faces and your opponents’ INACTIVE faces', () => {
+  it('you see both faces of your own cards, and only the INACTIVE face of your opponents’', () => {
     const d = new Deal()
     const top = d.face('light', 'blue 4')
     const mine = d.both('blue 5', 'pink 9') // to me: blue 5. To them: pink 9.
@@ -42,9 +43,10 @@ describe('the information channel', () => {
     expect(view.hand).toHaveLength(1)
     expect(faceStr(view.hand[0]!.face)).toBe('blue 5')
 
-    // I do NOT see my own dark face anywhere in my view.
-    const everything = JSON.stringify(view)
-    expect(everything).not.toContain('pink')
+    // …and its dark side too: the card is in my hand, and I can turn it over (ruling #16).
+    const me = view.players.find(p => p.id === 'p0')!
+    expect(me.visible).toHaveLength(1)
+    expect(faceStr(me.visible[0]!.face)).toBe('pink 9')
 
     // But I DO see p1's dark face — and it tells me their boring-looking Reverse is a Wild.
     const p1 = view.players.find(p => p.id === 'p1')!
@@ -52,7 +54,7 @@ describe('the information channel', () => {
     expect(faceStr(p1.visible[0]!.face)).toBe('wild')
 
     // And I do not see p1's light face.
-    expect(everything).not.toContain('reverse')
+    expect(JSON.stringify(view)).not.toContain('reverse')
   })
 
   it('and it inverts when the table flips', () => {
@@ -63,19 +65,26 @@ describe('the information channel', () => {
     const g = rigged(top, { p0: [mine], p1: [mine === '' ? '' : d.both('blue 2', 'orange 8')], p2: [], p3: [] }, 'dark')
     const view = viewFor(g.state, 'p0')
 
-    // Dark side now: I see my dark face…
+    // Dark side now: my dark face is the one in play…
     expect(faceStr(view.hand[0]!.face)).toBe('pink 9')
-    // …and my opponents see my light one, which I no longer see.
+    // …and my light one is the back of the card.
+    expect(faceStr(view.players.find(p => p.id === 'p0')!.visible[0]!.face)).toBe('blue 5')
+    // Of my opponents' cards I still see only the back: their light faces now.
     const p1 = view.players.find(p => p.id === 'p1')!
     expect(faceStr(p1.visible[0]!.face)).toBe('blue 2')
   })
 
-  it('you never see your own hand in the `visible` list', () => {
+  // The screen draws each back above its own card, so the two lists have to line up one for one.
+  it('lists the backs of your own cards in hand order, each under the same handle as its front', () => {
     const d = new Deal()
-    const g = rigged(d.face('light', 'blue 4'), { p0: d.filler(3), p1: d.filler(3), p2: [], p3: [] })
+    const mine = [d.both('blue 5', 'pink 9'), ...d.filler(2)]
+    const g = rigged(d.face('light', 'blue 4'), { p0: mine, p1: d.filler(3), p2: [], p3: [] })
 
     const view = viewFor(g.state, 'p0')
-    expect(view.players.find(p => p.id === 'p0')!.visible).toEqual([])
+    const backs = view.players.find(p => p.id === 'p0')!.visible
+    expect(backs.map(c => c.face)).toEqual(mine.map(id => face(id, 'dark')))
+    expect(faceStr(backs[0]!.face)).toBe('pink 9')
+    expect(backs.map(c => c.key)).toEqual(view.hand.map(c => c.key))
     expect(view.players.find(p => p.id === 'p1')!.visible).toHaveLength(3)
   })
 

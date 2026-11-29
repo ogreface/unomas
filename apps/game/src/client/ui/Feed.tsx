@@ -1,4 +1,4 @@
-import type { EventView } from '@flipside/engine'
+import type { EventView, Side } from '@flipside/engine'
 import type { FeedEvent } from '../net/useRoom.js'
 
 /**
@@ -9,12 +9,17 @@ import type { FeedEvent } from '../net/useRoom.js'
  */
 export function Feed({ feed, nameOf }: { feed: FeedEvent[]; nameOf: (id: string) => string }) {
   const visible = feed.filter(f => describe(f.event, nameOf) !== null).slice(-4)
-  const newest = feed[feed.length - 1]?.event
-  const flipping = newest?.t === 'flipped'
+  const flip = newestFlip(feed)
 
   return (
     <>
-      {flipping && <div className="flip-banner">FLIP — now the {newest.side} side</div>}
+      {/* Keyed by the flip it announces, so each one plays the flash once: a second Flip replays it,
+          and the events that follow the first do not. It fades itself out (`flip-flash`). */}
+      {flip && (
+        <div key={flip.id} className="flip-banner">
+          FLIP — now the {flip.side} side
+        </div>
+      )}
       <div className="feed" aria-live="polite">
         {visible.map(f => (
           <div key={f.id} className={`toast toast--${f.event.t}`}>
@@ -24,6 +29,19 @@ export function Feed({ feed, nameOf }: { feed: FeedEvent[]; nameOf: (id: string)
       </div>
     </>
   )
+}
+
+/**
+ * The most recent Flip still in the feed. Not "the newest event, if it is a Flip": a Flip is never
+ * the last thing its own action does — the turn moves on in the same batch — so that test only held
+ * in the one case where the game stops dead on the flip, a wild turned up and waiting on a colour.
+ */
+function newestFlip(feed: FeedEvent[]): { id: number; side: Side } | null {
+  for (let i = feed.length - 1; i >= 0; i--) {
+    const entry = feed[i]
+    if (entry?.event.t === 'flipped') return { id: entry.id, side: entry.event.side }
+  }
+  return null
 }
 
 /** A one-line narration for an event, or null for the ones too mechanical to show. */
