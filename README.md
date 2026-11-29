@@ -142,6 +142,12 @@ Each phone also makes a little noise at the moments that matter to its player: t
 anybody calling UNO, their own clock running out, and the end of the game — muted from the speaker
 button on the top bar. See [the plan, §2.3](docs/plan.md#23-sound--done).
 
+An action card is announced out loud as well: a banner flashes its name and who it landed on —
+"SKIP — Bo misses a turn", "DRAW FIVE — Bo draws 5", "FLIP — now the dark side" — on every screen,
+the table view included, and for a card turned up to open a round as much as one somebody played.
+It flashes over the piles and nowhere else, so it is never on top of UNO!, Challenge or Call out!
+at the moment one of them appears.
+
 The toasts narrate each move and fade; for the "wait, who skipped me?" moment, **Log** in the top
 bar (and on the table view) opens a drawer with every line of that narration since the deal. The
 room keeps the log, in the form the whole table may see, and sends each screen whatever part of it

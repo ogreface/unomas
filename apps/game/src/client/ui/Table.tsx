@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { otherSide, playerToActInView } from '@flipside/engine'
 import { useRoom } from '../net/useRoom.js'
 import { Card } from './Card.js'
-import { Feed } from './Feed.js'
+import { CardBanner, Feed } from './Feed.js'
 import { GameLog, GameLogToggle } from './GameLog.js'
 import { SideBadge } from './SideBadge.js'
 import { TurnClock, useTurnClock } from './TurnClock.js'
@@ -115,6 +115,7 @@ export function Table({ code }: { code: string }) {
           <div className="pile__label">Discard · {table.discard.count}</div>
           <Card face={table.discard.top.face} side={table.side} width={130} />
         </div>
+        <CardBanner feed={room.feed} nameOf={nameOf} />
       </section>
 
       <Feed feed={room.feed} nameOf={nameOf} />

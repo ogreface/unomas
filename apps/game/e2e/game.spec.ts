@@ -458,3 +458,66 @@ test('one human plays a real round against a computer player', async ({ page }) 
   await expect(page.locator('.endgame')).toBeVisible()
   await expect(page.locator('.endgame .scores')).toBeVisible()
 })
+
+/**
+ * The announcement of an action card is loud on purpose, and for a second it owns the spot it lands
+ * on. So it lands on the piles — on the card it is about — and never on anything a player is racing
+ * to press: UNO! and Challenge in the action bar below them, "Call out!" at the head of a seat above.
+ */
+test('an action card is announced over the piles, clear of every button', async ({ page }) => {
+  test.setTimeout(300_000)
+  await createRoom(page, 'Ann')
+  await page.getByRole('button', { name: 'Add computer player' }).click()
+  await expect(page.locator('.roster li')).toHaveCount(2)
+  await page.getByRole('button', { name: /Start game/ }).click()
+  await expect(page.locator('.board')).toBeVisible()
+
+  // Play until somebody's action card is announced: about one card in three is one.
+  const banner = page.locator('.card-banner')
+  for (let i = 0; i < 600 && (await banner.count()) === 0; i++) {
+    const deal = page.getByRole('button', { name: 'Deal next round' })
+    if (await deal.isVisible().catch(() => false)) await deal.click()
+    const acted = await act(page)
+    await page.waitForTimeout(acted ? 60 : 150)
+  }
+  await expect(banner).toBeAttached()
+
+  // Which card it was is the luck of the deal, so the measuring is done on the worst the banner can
+  // ever be asked to say: its longest sentence, around the longest name the lobby allows, in the
+  // widest letter there is and with nowhere to break. Held still at full size, not mid-flash.
+  const longest = `WILD DRAW COLOR — ${'W'.repeat(24)} may challenge`
+  for (const viewport of [
+    { width: 360, height: 740 },
+    { width: 390, height: 844 },
+    { width: 430, height: 932 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport)
+    const at = await page.evaluate(text => {
+      const el = document.querySelector<HTMLElement>('.card-banner')
+      const bar = document.querySelector('.action-bar')
+      if (!el || !bar) return null
+      el.style.animation = 'none'
+      el.textContent = text
+      const words = document.createRange()
+      words.selectNodeContents(el)
+      const box = words.getBoundingClientRect()
+      const heads = [...document.querySelectorAll('.seat__head')].map(head => head.getBoundingClientRect().bottom)
+      return {
+        top: box.top,
+        bottom: box.bottom,
+        left: box.left,
+        right: box.right,
+        actionBar: bar.getBoundingClientRect().top,
+        seatHeads: Math.max(...heads),
+      }
+    }, longest)
+
+    const where = `at ${viewport.width}×${viewport.height}`
+    if (!at) throw new Error(`the banner or the action bar is gone ${where}`)
+    expect(at.bottom, `the banner reaches down into the action bar ${where}`).toBeLessThanOrEqual(at.actionBar)
+    expect(at.top, `the banner reaches up into the seats' buttons ${where}`).toBeGreaterThanOrEqual(at.seatHeads)
+    expect(at.left, `the banner runs off the left of the screen ${where}`).toBeGreaterThanOrEqual(0)
+    expect(at.right, `the banner runs off the right of the screen ${where}`).toBeLessThanOrEqual(viewport.width)
+  }
+})
