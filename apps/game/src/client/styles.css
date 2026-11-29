@@ -1094,25 +1094,54 @@ input {
   }
 }
 
-.flip-banner {
-  position: fixed;
+/* ── the action-card banner ───────────────────────────────────────────────────────────────── */
+/*
+ * It stands over the piles, filling the box that holds them, and that is deliberate: for the second
+ * it shows it hides whatever is under it, and the middle of the screen is the action bar — where
+ * Challenge appears in the same instant a Wild Draw is announced, and UNO! in the same instant as
+ * the card that took you down to one. The piles are the card the banner is about, and nothing on
+ * them is urgent. Clicks pass through it either way.
+ */
+.board-center,
+.table-center {
+  position: relative;
+}
+.card-banner {
+  position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+  /* Centred on the piles even when it is taller than they are: a grid row grows with its content,
+     and left at the top of the box it would spill all of the extra downwards, onto the action bar. */
+  align-content: center;
   z-index: 45;
-  font-size: 34px;
+  /*
+   * Sized so the longest thing it can say — a Wild Draw Color, around a name of the full 24 letters —
+   * fits the height of the piles: that is four lines on a phone, so the lines are set tight, and
+   * under 390px the type scales with the screen so a narrower one gets no more of them. A name of
+   * nothing but W's runs to six and spills past the piles, evenly above and below, and still stops
+   * short of the nearest button; the e2e suite measures exactly that case.
+   */
+  font-size: clamp(22px, 8.7vw, 34px);
+  line-height: 1.15;
   font-weight: 900;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #fff;
   text-shadow: 0 0 24px var(--accent), 0 0 60px var(--accent);
-  /* On a phone the line wraps; keep both halves centred, and off the screen's edges. */
+  /* The piles dim behind it for as long as it shows. One of the two cards under it always has a
+     white oval — the draw pile shows the other side's face — and white letters vanish on that.
+     No wider than it needs to be to cover them: on a big screen the box runs edge to edge. */
+  background: radial-gradient(closest-side, rgba(6, 8, 20, 0.86), rgba(6, 8, 20, 0.7) 55%, transparent) center /
+    min(100%, 840px) 100% no-repeat;
+  /* On a phone the line wraps; keep every line centred, and a long unbroken name on the screen. */
   text-align: center;
-  padding: 0 16px;
+  overflow-wrap: anywhere;
+  padding: 0 6px;
   pointer-events: none;
-  animation: flip-flash 1.1s ease forwards;
+  animation: banner-flash 1.1s ease forwards;
 }
-@keyframes flip-flash {
+@keyframes banner-flash {
   0% {
     opacity: 0;
     transform: scale(0.7) rotateY(90deg);

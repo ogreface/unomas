@@ -9,7 +9,7 @@ import { Piles } from './Piles.js'
 import { Players } from './Players.js'
 import { Hand } from './Hand.js'
 import { ColorPicker } from './ColorPicker.js'
-import { Feed } from './Feed.js'
+import { CardBanner, Feed } from './Feed.js'
 import { GameLog, GameLogToggle } from './GameLog.js'
 import { TurnClock, useTurnClock } from './TurnClock.js'
 import type { ClockReading } from './TurnClock.js'
@@ -100,16 +100,22 @@ export function Board({ room }: { room: RoomState }) {
         onCallout={id => room.send({ t: 'callout', target: id })}
       />
 
-      <Piles
-        side={view.side}
-        activeColor={view.activeColor}
-        discardTop={view.discard.top}
-        discardCount={view.discard.count}
-        drawCount={view.drawPile.count}
-        drawPeek={view.drawPile.peek}
-        canDraw={canDraw}
-        onDraw={() => room.send({ t: 'draw' })}
-      />
+      {/* The banner for an action card stands over the piles and is held to them, which is what
+          keeps it off the action bar below: a Wild Draw is announced in the same instant its
+          Challenge button appears, and a second-to-last card in the same instant as UNO!. */}
+      <div className="board-center">
+        <Piles
+          side={view.side}
+          activeColor={view.activeColor}
+          discardTop={view.discard.top}
+          discardCount={view.discard.count}
+          drawCount={view.drawPile.count}
+          drawPeek={view.drawPile.peek}
+          canDraw={canDraw}
+          onDraw={() => room.send({ t: 'draw' })}
+        />
+        <CardBanner feed={room.feed} nameOf={nameOf} />
+      </div>
 
       {/* On a phone the top bar has no width left for the Log button, so it sits here instead —
           under the discard pile, in space the board is not using. See `.board-tools` in the CSS. */}
