@@ -100,10 +100,11 @@ describe('GameRoom — starting', () => {
     expect(evA.view.hand.length).toBeGreaterThanOrEqual(7)
     expect(evB.view.hand.length).toBeGreaterThanOrEqual(7)
 
-    // The inverted-information channel: A must not see A's own back faces, but must see all of B's.
+    // The inverted-information channel: A sees the back of every card at the table — A's own
+    // included, since A is holding them — and the front of none but their own.
     const me = evA.view.players.find(p => p.id === evA.view.you)
     const opp = evA.view.players.find(p => p.id !== evA.view.you)
-    expect(me?.visible).toHaveLength(0)
+    expect(me?.visible.map(c => c.key)).toEqual(evA.view.hand.map(c => c.key))
     expect(opp?.visible).toHaveLength(opp?.handCount ?? -1)
   })
 

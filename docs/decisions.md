@@ -231,12 +231,20 @@ A degenerate case that interacts with #6.
 ### #16 — The opponent-visible dark-face information channel
 
 Physically mandated by setup: you hold your hand light-side toward you, so **opponents see your
-dark faces and you don't**, and the draw pile's top card shows its dark face to the whole table.
-Almost no digital implementation models this.
+dark faces**, and the draw pile's top card shows its dark face to the whole table. Almost no digital
+implementation models this.
 
 - **Ruling:** **included, on by default.** It is a real, differentiating mechanic. In `view.ts`, for
-  a player P: P sees the **active** face of their own hand and the **inactive** face of every
-  opponent's hand; the draw pile is redacted below its top card, whose dark face is public.
+  a player P: P sees the **inactive** face of every card in every hand — their own included — and
+  the **active** face of their own cards only; the draw pile is redacted below its top card, whose
+  dark face is public.
+- **Your own backs (revised 2026-11-29):** P was originally *not* shown the inactive faces of their
+  own hand ("opponents see your dark faces and you don't"). That turned out stricter than the table
+  it models. Nothing in the rules stops you turning over a card you are holding; every opponent, and
+  the projected table view, could already see those faces; and without them a Flip is a blind gamble
+  for the one player it matters most to. So `visible` is now filled for your own seat too, and the
+  hand draws each back above its card. What stays hidden is unchanged: the active face of everybody
+  else's cards.
 - **Risk:** it doubles the information on screen and needs real UI design (likely a peek/toggle
   rather than always-on clutter — see the plan's risk table). The *engine* models it faithfully; the
   *UI* decides how to surface it.

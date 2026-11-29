@@ -8,9 +8,9 @@ import { NextFlag, TurnOrder } from './TurnOrder.js'
 /**
  * The seats, in turn order — yours among them, so you can see where you sit in the round and who
  * plays on you. Each opponent shows the face-down side of their hand — which, per the rules, is the
- * face *you* are not allowed to see of your own cards but *can* see of theirs. That asymmetry is the
+ * only face of their cards you get to see, while they see the same of yours. That asymmetry is the
  * whole inverted-information mechanic, rendered as a strip of small cards. Your own seat has no
- * strip, for the same reason: you are not allowed to see your own backs.
+ * strip: the backs of your cards are drawn where you are looking, above the hand itself (`Hand`).
  *
  * Whoever the room is waiting on also wears the countdown, so "why has nothing happened for twenty
  * seconds" is answered on the tile of the person it is about. (Your own countdown sits beside "Your

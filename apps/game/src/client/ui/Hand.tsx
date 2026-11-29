@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { otherSide } from '@flipside/engine'
 import type { CardView, Side } from '@flipside/engine'
 import { Card } from './Card.js'
 
@@ -15,21 +16,39 @@ const MIN_STEP = 26
  * Your hand, active faces toward you, fanned as an overlapping cascade. Legal plays are lifted and
  * tappable; everything else is dimmed. Which cards are legal is decided by the server (`legalPlays`)
  * — the client holds no rules.
+ *
+ * When the table is waiting on you the fan is framed and labelled. The turn order along the top says
+ * the same thing, but on a big screen that is a long way from where you are looking: your own cards.
+ *
+ * Behind the fan, and showing above it, is the other side of every card — what the rest of the table
+ * sees of your hand, and what a Flip would turn it into. Around a real table you would tip a card
+ * over to look; here it is simply always there, faint enough not to be mistaken for the side in play.
  */
 export function Hand({
   cards,
+  backs,
   side,
   legalPlays,
   canPlay,
+  yourMove,
   onPlay,
 }: {
   cards: CardView[]
+  /** The inactive face of each card in `cards` (`visible` on your own seat), matched up by key. */
+  backs: CardView[]
   side: Side
   legalPlays: string[]
   canPlay: boolean
+  /**
+   * The table is waiting on you. Not the same as `canPlay`: a challenge or a colour choice is yours
+   * to make with no card to play — the same distinction the highlighted seat draws.
+   */
+  yourMove: boolean
   onPlay: (card: CardView) => void
 }) {
   const legal = new Set(legalPlays)
+  const backOf = new Map(backs.map(c => [c.key, c.face]))
+  const isPlayable = (card: CardView) => canPlay && legal.has(card.key)
   const railRef = useRef<HTMLDivElement>(null)
   const [railW, setRailW] = useState(0)
 
@@ -60,28 +79,51 @@ export function Hand({
 
   return (
     <div className="hand" role="group" aria-label="Your hand" ref={railRef}>
-      {cards.map((card, i) => {
-        const playable = canPlay && legal.has(card.key)
-        // Cards fan left-to-right, each stacking over the previous. Lifted (playable) cards jump a
-        // whole band above so a dimmed neighbour never clips the raised card's face.
-        const zIndex = (playable ? 100 : 0) + i
-        return (
-          <span
-            key={card.key || i}
-            className={`hand__slot${playable ? ' hand__slot--playable' : ''}`}
-            style={{ marginLeft: i === 0 ? 0 : overlap, zIndex }}
-          >
-            <Card
-              face={card.face}
-              side={side}
-              width={CARD_W}
-              playable={playable}
-              dimmed={canPlay && !playable}
-              onClick={playable ? () => onPlay(card) : undefined}
-            />
-          </span>
-        )
-      })}
+      {cards.length > 0 && (
+        <div className={`hand__fan${yourMove ? ' hand__fan--turn' : ''}`}>
+          {yourMove && <span className="hand__turn">Your turn</span>}
+          {/* One strip, faded as a whole: faded card by card, each would show through the next. It
+              repeats the fan's spacing exactly, so every back sits square behind its own card. */}
+          {backOf.size > 0 && (
+            <div className="hand__backs" role="group" aria-label="The other side of your cards, in the same order">
+              {cards.map((card, i) => {
+                const back = backOf.get(card.key)
+                return (
+                  <span
+                    key={card.key || i}
+                    className={`hand__back${isPlayable(card) ? ' hand__back--lifted' : ''}`}
+                    style={{ marginLeft: i === 0 ? 0 : overlap, width: CARD_W }}
+                  >
+                    {back && <Card face={back} side={otherSide(side)} width={CARD_W} />}
+                  </span>
+                )
+              })}
+            </div>
+          )}
+          {cards.map((card, i) => {
+            const playable = isPlayable(card)
+            // Cards fan left-to-right, each stacking over the previous. Lifted (playable) cards jump
+            // a whole band above so a dimmed neighbour never clips the raised card's face.
+            const zIndex = (playable ? 100 : 0) + i
+            return (
+              <span
+                key={card.key || i}
+                className={`hand__slot${playable ? ' hand__slot--playable' : ''}`}
+                style={{ marginLeft: i === 0 ? 0 : overlap, zIndex }}
+              >
+                <Card
+                  face={card.face}
+                  side={side}
+                  width={CARD_W}
+                  playable={playable}
+                  dimmed={canPlay && !playable}
+                  onClick={playable ? () => onPlay(card) : undefined}
+                />
+              </span>
+            )
+          })}
+        </div>
+      )}
       {cards.length === 0 && <div className="muted">No cards.</div>}
     </div>
   )

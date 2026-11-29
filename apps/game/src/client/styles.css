@@ -398,8 +398,10 @@ input {
 .card--playable {
   filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 12px var(--accent-soft));
 }
+/* Dimmed by darkening, not by fading: a see-through card shows whatever is under it, and in a fanned
+   hand that is the next card along and the back of its own. */
 .card--dimmed {
-  opacity: 0.62;
+  filter: brightness(0.62) saturate(0.85) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
 }
 .card--selected {
   transform: translateY(-10px);
@@ -417,6 +419,9 @@ input {
 
 /* ── board ────────────────────────────────────────────────────────────────────────────────── */
 .board {
+  /* How much of the back of each card shows above it in your hand: the corner pip and a band of
+     colour. The hand, its turn frame and the toasts above it all keep clear by this much. */
+  --hand-peek: 28px;
   min-height: 100%;
   background: var(--felt);
   transition: background 0.5s ease;
@@ -612,7 +617,7 @@ input {
   padding: 8px;
   min-width: 120px;
 }
-/* Your own seat carries no cards (you may not see your own backs), so it is a slim tile. */
+/* Your own seat carries no cards (their backs ride above your hand instead), so it is a slim tile. */
 .seat--you {
   min-width: 0;
   background: rgba(255, 255, 255, 0.1);
@@ -733,7 +738,12 @@ input {
   margin-top: auto;
   display: flex;
   align-items: flex-end;
-  padding: 14px 6px 10px;
+  /*
+   * The turn frame is drawn outside the fan's own box (see `.hand__fan::before`), and a scroll
+   * container clips on both axes — so the room the frame and its label need is padding here. Being
+   * padding, it also comes off the width the fan is told it may fill, with no arithmetic in `Hand`.
+   */
+  padding: calc(24px + var(--hand-peek)) 18px 10px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   min-height: 130px;
@@ -752,11 +762,100 @@ input {
   content: '';
   margin: auto;
 }
-.hand__slot {
+/* The cards themselves, hugged: what the turn frame goes round. Its own stacking context, so the
+   frame can sit behind every card without the cards' z-indexes leaking out over the action bar. */
+.hand__fan {
   position: relative;
+  z-index: 0;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+}
+/*
+ * The turn frame. Always there and always this size — only its colour changes — so the cards do not
+ * shift by a pixel when the turn arrives. The top is deeper than the other sides: that is the
+ * headroom a playable card lifts into.
+ */
+.hand__fan::before {
+  content: '';
+  position: absolute;
+  inset: calc(-16px - var(--hand-peek)) -12px -7px;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  pointer-events: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+/* The same vocabulary as the seat on turn — accent edge, soft ring — lit from inside as well, because
+   this one has to be seen by someone who is looking at the cards in it, not at it. */
+.hand__fan--turn::before {
+  border-color: var(--accent);
+  background-color: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 2px var(--accent-soft), inset 0 0 26px var(--accent-soft);
+  animation: hand-turn-in 0.7s ease-out;
+}
+/* The moment the move becomes yours: the ring swells once and settles. */
+@keyframes hand-turn-in {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent), inset 0 0 0 var(--accent-soft);
+  }
+  35% {
+    box-shadow: 0 0 0 6px var(--accent-soft), inset 0 0 44px var(--accent);
+  }
+}
+/* A legend on the frame's top edge, at the end the hand is read from — and the end that is still on
+   screen when the fan is wider than a phone and scrolls. Above the cards: a lifted one reaches it. */
+.hand__turn {
+  position: absolute;
+  z-index: 200;
+  top: calc(-16px - var(--hand-peek));
+  left: 6px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #0b0d1f;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand__fan--turn::before {
+    animation: none;
+  }
+}
+/*
+ * The other side of the hand: the same fan again, tucked behind and raised by the peek, so the top of
+ * each back — its corner pip, its colour — shows over the card it belongs to. Faded as one layer, so
+ * the backs overlap each other cleanly instead of showing through one another.
+ */
+.hand__backs {
+  position: absolute;
+  left: 0;
+  top: calc(-1 * var(--hand-peek));
+  z-index: -1;
+  display: flex;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.hand__back {
+  flex: 0 0 auto;
+  display: flex;
   transition: transform 0.12s ease;
 }
-.hand__slot--playable {
+.hand__slot {
+  position: relative;
+  /* Not inline: a line box would add a descender's worth of dead space under every card. */
+  display: flex;
+  transition: transform 0.12s ease;
+}
+/* A playable card lifts, and takes its back up with it. */
+.hand__slot--playable,
+.hand__back--lifted {
   transform: translateY(-12px);
 }
 
@@ -832,6 +931,10 @@ input {
   pointer-events: none;
   z-index: 30;
 }
+/* On a player's board, just clear of the hand, the backs showing above it and the turn frame. */
+.board .feed {
+  bottom: calc(162px + var(--hand-peek));
+}
 .toast {
   background: rgba(20, 24, 52, 0.92);
   border: 1px solid var(--edge);
@@ -853,6 +956,12 @@ input {
   transform: translateX(-50%);
   z-index: 35;
   animation: toast-fade 3.5s ease forwards;
+}
+/* A short screen has no room for four toasts between the piles and the hand: keep the newest three. */
+@media (max-height: 700px) {
+  .board .toast:nth-last-child(n + 4) {
+    display: none;
+  }
 }
 @keyframes toast-fade {
   0%,

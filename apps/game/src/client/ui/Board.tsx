@@ -162,9 +162,11 @@ export function Board({ room }: { room: RoomState }) {
       ) : (
         <Hand
           cards={view.hand}
+          backs={me?.visible ?? []}
           side={view.side}
           legalPlays={view.legalPlays}
           canPlay={canPlay}
+          yourMove={toAct === view.you}
           onPlay={onPlay}
         />
       )}
